@@ -36,19 +36,37 @@ You can change the `BASE_URL` to your own domain.
 
 ## Deployment
 
-### Basic Deployment
+### Basic Deployment (no login, no caching)
 
-For deployments without login and caching:
+Recommended: Cloudflare Pages Git integration for auto-deploy on push.
 
-1. Fork this repository
-2. Import to platforms like Cloudflare Page or Vercel
+1. Fork this repository to your GitHub account
+2. Cloudflare dashboard → Workers & Pages → Create application → Pages → Connect to Git
+3. Authorize and select the forked repo, click Begin setup
+4. Configure build settings:
+   - Project name: `newsnow` (determines domain `newsnow.pages.dev`, cannot be changed later)
+   - Production branch: `main`
+   - Framework preset: `None`
+   - Build command: `pnpm run build`
+   - Build output directory: `dist/output/public`
+5. Add environment variables (both Production and Preview):
+   - `NODE_VERSION` = `20` (**required**, dependencies need node >=20.19, otherwise build fails)
+   - `ENABLE_CACHE` = `false` (disables cache, **and avoids needing a D1 binding**)
+6. Click Save and Deploy, wait for first build to complete (~2-4 minutes)
+7. Future pushes to `main` automatically trigger redeployment
 
-### Cloudflare Page Configuration
+> Basic deployment does **not** require creating a D1 database or GitHub OAuth App. With `ENABLE_CACHE=false`, [`getCacheTable()`](./server/database/cache.ts) returns early after `useDatabase()`, triggering no D1 operations. Login-related APIs automatically return 506 ([`server/middleware/auth.ts`](./server/middleware/auth.ts) disables login when OAuth vars are unset).
+
+### Full Deployment (with GitHub login and caching)
+
+In addition to the basic configuration above, complete the following steps:
+
+#### Cloudflare Page Configuration
 
 - Build command: `pnpm run build`
 - Output directory: `dist/output/public`
 
-### GitHub OAuth Setup
+#### GitHub OAuth Setup
 
 1. [Create a GitHub App](https://github.com/settings/applications/new)
 2. No special permissions required

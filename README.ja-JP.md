@@ -34,16 +34,36 @@
 
 ## デプロイ
 
-### 基本デプロイ
-ログインとキャッシュ機能なしでデプロイする場合：
-1. このリポジトリをフォーク
-2. Cloudflare PagesやVercelなどのプラットフォームにインポート
+### 基本デプロイ（ログイン・キャッシュなし）
 
-### Cloudflare Pages設定
+推奨：Cloudflare Pages の Git 連携で push 時に自動デプロイ。
+
+1. このリポジトリを自分の GitHub アカウントにフォーク
+2. Cloudflare ダッシュボード → Workers & Pages → Create application → Pages → Connect to Git
+3. 認可してフォークしたリポジトリを選択、Begin setup をクリック
+4. ビルド設定：
+   - Project name：`newsnow`（ドメイン `newsnow.pages.dev` が決定、後から変更不可）
+   - Production branch：`main`
+   - Framework preset：`None`
+   - Build command：`pnpm run build`
+   - Build output directory：`dist/output/public`
+5. 環境変数を追加（Production と Preview 両方）：
+   - `NODE_VERSION` = `20`（**必須**、依存関係が node >=20.19 を要求、未設定だとビルド失敗）
+   - `ENABLE_CACHE` = `false`（キャッシュ無効化、**かつ D1 バインド不要**）
+6. Save and Deploy をクリック、初回ビルド完了を待つ（約 2-4 分）
+7. 以降 `main` ブランチへの push で自動的に再デプロイ
+
+> 基本デプロイでは D1 データベースや GitHub OAuth App の作成は**不要**。`ENABLE_CACHE=false` の場合、[`getCacheTable()`](./server/database/cache.ts) は `useDatabase()` の直後に早期リターンし、D1 操作を一切トリガーしません。ログイン関連 API は自動的に 506 を返します（[`server/middleware/auth.ts`](./server/middleware/auth.ts) が OAuth 変数未設定時はログインを無効化）。
+
+### フルデプロイ（GitHub ログイン・キャッシュあり）
+
+基本デプロイの設定に加えて、以下のステップを完了してください：
+
+#### Cloudflare Pages設定
 - ビルドコマンド：`pnpm run build`
 - 出力ディレクトリ：`dist/output/public`
 
-### GitHub OAuth設定
+#### GitHub OAuth設定
 1. [GitHub Appを作成](https://github.com/settings/applications/new)
 2. 特別な権限は不要
 3. コールバックURLを設定：`https://your-domain.com/api/oauth/github`（your-domainを実際のドメインに置き換え）
