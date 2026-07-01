@@ -36,16 +36,36 @@
 
 ## 部署指南
 
-### 基础部署
-无需登录和缓存功能时，可直接部署至 Cloudflare Pages 或 Vercel：
-1. Fork 本仓库
-2. 导入至目标平台
+### 基础部署（无登录、无缓存）
 
-### Cloudflare Pages 配置
+无需登录和缓存功能时，推荐通过 Cloudflare Pages Git 集成自动部署：
+
+1. Fork 本仓库到自己的 GitHub 账号
+2. 登录 Cloudflare 控制台 → Workers & Pages → Create application → Pages → Connect to Git
+3. 授权并选择 fork 的仓库，点击 Begin setup
+4. 配置构建设置：
+   - Project name：`newsnow`（决定域名 `newsnow.pages.dev`，后续不可改）
+   - Production branch：`main`
+   - Framework preset：`None`
+   - Build command：`pnpm run build`
+   - Build output directory：`dist/output/public`
+5. 添加环境变量（Production 和 Preview 都加）：
+   - `NODE_VERSION` = `20`（**必填**，依赖要求 node >=20.19，否则构建失败）
+   - `ENABLE_CACHE` = `false`（禁用缓存，**且无需绑定 D1 数据库**）
+6. 点击 Save and Deploy，等待首次构建完成（约 2-4 分钟）
+7. 后续 push 到 `main` 分支即自动触发重新部署
+
+> 基础版**不需要**创建 D1 数据库和 GitHub OAuth App。`ENABLE_CACHE=false` 时 [`getCacheTable()`](./server/database/cache.ts) 会在 `useDatabase()` 之后早返回，不触发任何 D1 操作。登录相关 API 会自动返回 506（[`server/middleware/auth.ts`](./server/middleware/auth.ts) 检测到未配置 OAuth 变量时禁用登录）。
+
+### 完整版部署（含 GitHub 登录和缓存）
+
+在基础版配置的基础上，额外完成以下步骤：
+
+#### Cloudflare Pages 配置
 - 构建命令：`pnpm run build`
 - 输出目录：`dist/output/public`
 
-### GitHub OAuth 配置
+#### GitHub OAuth 配置
 1. [创建 GitHub App](https://github.com/settings/applications/new)
 2. 无需特殊权限
 3. 回调 URL 设置为：`https://your-domain.com/api/oauth/github`（替换 your-domain 为实际域名）
